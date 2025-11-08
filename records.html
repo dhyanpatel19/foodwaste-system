@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Records | Food Waste Management</title>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+      transition: background 0.4s, color 0.4s;
+    }
+
+    body {
+      background: linear-gradient(135deg, #28a745, #009688);
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.dark {
+      background: linear-gradient(135deg, #121212, #1f1f1f);
+      color: #f1f1f1;
+    }
+
+    /* 🌙 Theme Toggle */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 25px;
+      font-size: 28px;
+      color: white;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(5px);
+      padding: 8px 10px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: 0.3s ease;
+      z-index: 1000;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.15);
+      background: rgba(255,255,255,0.3);
+    }
+
+    /* Header */
+    header.navbar {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      color: white;
+      text-align: center;
+      padding: 20px 10px;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    body.dark header.navbar {
+      color: #a8ffcb;
+      background: rgba(255,255,255,0.05);
+    }
+
+    /* Section Box */
+    .records-section {
+      background: white;
+      color: #333;
+      width: 90%;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    }
+
+    body.dark .records-section {
+      background: #1f1f1f;
+      color: #fff;
+      box-shadow: 0 0 15px rgba(255,255,255,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      color: #28a745;
+      margin-bottom: 20px;
+    }
+
+    body.dark h2 {
+      color: #a8ffcb;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #28a745;
+      color: white;
+    }
+
+    body.dark th {
+      background: #2e7d32;
+    }
+
+    tfoot td {
+      font-weight: bold;
+      background: #f1f1f1;
+    }
+
+    body.dark tfoot td {
+      background: #2a2a2a;
+      color: #a8ffcb;
+    }
+
+    .btn {
+      background: #28a745;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 5px;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      background: #218838;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    .back-btn {
+      background: #6c757d;
+      margin-left: 5%;
+      margin-top: 20px;
+    }
+
+    .back-btn:hover {
+      background: #5a6268;
+    }
+
+    footer {
+      text-align: center;
+      color: white;
+      padding: 15px;
+      background: rgba(255,255,255,0.1);
+      margin-top: auto;
+    }
+
+    body.dark footer {
+      color: #a8ffcb;
+      background: rgba(255,255,255,0.05);
+    }
+
+    .no-data {
+      text-align: center;
+      color: #777;
+      font-style: italic;
+    }
+
+    body.dark .no-data {
+      color: #bbb;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🌙 Theme Toggle -->
+  <i id="themeToggle" class="ri-moon-clear-line theme-toggle" title="Toggle Theme"></i>
+
+  <!-- Header -->
+  <header class="navbar">Food Waste Management - Records</header>
+
+  <!-- Back Button -->
+  <button class="btn back-btn" onclick="location.href='home.html'">⬅ Back</button>
+
+  <!-- Records Table -->
+  <section class="records-section">
+    <h2>All Food Entries</h2>
+    <table id="recordsTable">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Prepared (kg)</th>
+          <th>Consumed (kg)</th>
+          <th>Wasted (kg)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+      <tfoot>
+        <tr>
+          <td>Total</td>
+          <td id="totalPrepared">0</td>
+          <td id="totalConsumed">0</td>
+          <td id="totalWasted">0</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div style="text-align:center;">
+      <button class="btn" onclick="printRecords()">🖨️ Print</button>
+      <button class="btn btn-danger" onclick="clearRecords()">🗑️ Clear All</button>
+    </div>
+  </section>
+
+  <footer>© 2025 Food Waste Management System | Silver Oak University</footer>
+
+  <script>
+    // ✅ Check login
+    if (localStorage.getItem("isLoggedIn") !== "true") {
+      alert("Please login first!");
+      window.location.href = "index.html";
+    }
+
+    // ✅ Load records
+    let entries = JSON.parse(localStorage.getItem("entries")) || [];
+    const tableBody = document.querySelector("#recordsTable tbody");
+
+    function renderRecords() {
+      tableBody.innerHTML = "";
+      if (entries.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="4" class="no-data">No records available</td></tr>`;
+      } else {
+        let totalPrepared = 0, totalConsumed = 0, totalWasted = 0;
+        entries.forEach(e => {
+          const row = `
+            <tr>
+              <td>${e.date}</td>
+              <td>${e.prepared.toFixed(1)}</td>
+              <td>${e.consumed.toFixed(1)}</td>
+              <td>${e.wasted.toFixed(1)}</td>
+            </tr>`;
+          tableBody.innerHTML += row;
+
+          totalPrepared += e.prepared;
+          totalConsumed += e.consumed;
+          totalWasted += e.wasted;
+        });
+
+        document.getElementById("totalPrepared").innerText = totalPrepared.toFixed(1);
+        document.getElementById("totalConsumed").innerText = totalConsumed.toFixed(1);
+        document.getElementById("totalWasted").innerText = totalWasted.toFixed(1);
+      }
+    }
+
+    function printRecords() {
+      window.print();
+    }
+
+    function clearRecords() {
+      if (confirm("Delete all records?")) {
+        localStorage.removeItem("entries");
+        entries = [];
+        renderRecords();
+      }
+    }
+
+    // ✅ Theme Toggle
+    const body = document.body;
+    const themeToggle = document.getElementById('themeToggle');
+    if (localStorage.getItem("theme") === "dark") {
+      body.classList.add("dark");
+      themeToggle.classList.replace("ri-moon-clear-line", "ri-sun-line");
+    }
+
+    themeToggle.addEventListener("click", () => {
+      body.classList.toggle("dark");
+      if (body.classList.contains("dark")) {
+        themeToggle.classList.replace("ri-moon-clear-line", "ri-sun-line");
+        localStorage.setItem("theme", "dark");
+      } else {
+        themeToggle.classList.replace("ri-sun-line", "ri-moon-clear-line");
+        localStorage.setItem("theme", "light");
+      }
+    });
+
+    renderRecords();
+  </script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Graph | Food Waste Management</title>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+      transition: background 0.4s, color 0.4s;
+    }
+
+    body {
+      background: linear-gradient(135deg, #28a745, #009688);
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.dark {
+      background: linear-gradient(135deg, #121212, #1f1f1f);
+      color: #f1f1f1;
+    }
+
+    /* 🌙 Theme Toggle */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 25px;
+      font-size: 28px;
+      color: white;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(5px);
+      padding: 8px 10px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: 0.3s ease;
+      z-index: 1000;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.15);
+      background: rgba(255,255,255,0.3);
+    }
+
+    /* Header */
+    header.navbar {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      color: white;
+      text-align: center;
+      padding: 20px 10px;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    body.dark header.navbar {
+      color: #a8ffcb;
+      background: rgba(255,255,255,0.05);
+    }
+
+    /* Graph Section */
+    .graph-section {
+      background: white;
+      color: #333;
+      width: 90%;
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    }
+
+    body.dark .graph-section {
+      background: #1f1f1f;
+      color: #fff;
+      box-shadow: 0 0 15px rgba(255,255,255,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      color: #28a745;
+      margin-bottom: 25px;
+    }
+
+    body.dark h2 {
+      color: #a8ffcb;
+    }
+
+    canvas {
+      width: 100%;
+      max-height: 400px;
+    }
+
+    .back-btn {
+      background: #6c757d;
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 5px;
+      margin-left: 5%;
+      margin-top: 20px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .back-btn:hover {
+      background: #5a6268;
+    }
+
+    .no-data {
+      text-align: center;
+      color: #777;
+      margin-top: 20px;
+      font-style: italic;
+    }
+
+    body.dark .no-data {
+      color: #bbb;
+    }
+
+    footer {
+      text-align: center;
+      color: white;
+      padding: 15px;
+      background: rgba(255,255,255,0.1);
+      margin-top: auto;
+    }
+
+    body.dark footer {
+      color: #a8ffcb;
+      background: rgba(255,255,255,0.05);
+    }
+
+    /* Alert Box */
+    .alert-box {
+      display: none;
+      background: #dc3545;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      border-radius: 8px;
+      margin: 15px 0;
+      font-weight: 600;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    body.dark .alert-box {
+      background: #ff4d4d;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🌙 Theme Toggle -->
+  <i id="themeToggle" class="ri-moon-clear-line theme-toggle" title="Toggle Theme"></i>
+
+  <!-- Header -->
+  <header class="navbar">Food Waste Management - Graph</header>
+
+  <!-- Back Button -->
+  <button class="back-btn" onclick="location.href='home.html'">⬅ Back</button>
+
+  <!-- Graph Section -->
+  <section class="graph-section">
+    <h2>Food Waste Analysis Chart</h2>
+
+    <!-- Alert -->
+    <div id="alertBox" class="alert-box">⚠️ Warning: High Food Waste Detected!</div>
+
+    <!-- Bar Chart -->
+    <canvas id="wasteChart"></canvas>
+    <br>
+    <!-- Pie Chart -->
+    <canvas id="pieChart"></canvas>
+
+    <p id="noData" class="no-data" style="display:none;">No data available to display chart.</p>
+  </section>
+
+  <footer>© 2025 Food Waste Management System | Silver Oak University</footer>
+
+  <script>
+    // ✅ Login Check
+    if (localStorage.getItem("isLoggedIn") !== "true") {
+      alert("Please login first!");
+      window.location.href = "index.html";
+    }
+
+    // ✅ Load Data
+    const entries = JSON.parse(localStorage.getItem("entries")) || [];
+    const ctxBar = document.getElementById("wasteChart").getContext("2d");
+    const ctxPie = document.getElementById("pieChart").getContext("2d");
+    const alertBox = document.getElementById("alertBox");
+    const noData = document.getElementById("noData");
+
+    if (entries.length === 0) {
+      noData.style.display = "block";
+    } else {
+      const labels = entries.map(e => e.date);
+      const preparedData = entries.map(e => e.prepared);
+      const consumedData = entries.map(e => e.consumed);
+      const wastedData = entries.map(e => e.wasted);
+
+      // Calculate totals for pie chart and alert
+      const totalPrepared = preparedData.reduce((a,b)=>a+b,0);
+      const totalConsumed = consumedData.reduce((a,b)=>a+b,0);
+      const totalWasted = wastedData.reduce((a,b)=>a+b,0);
+      const wastePercent = ((totalWasted / totalPrepared) * 100).toFixed(1);
+
+      // ⚠️ Waste Alert Logic
+      if (wastePercent > 20) {
+        alertBox.style.display = "block";
+        alertBox.innerText = `⚠️ High Waste Alert: ${wastePercent}% of total prepared food was wasted!`;
+      }
+
+      // Detect current theme
+      const mode = localStorage.getItem("theme") === "dark" ? "dark" : "light";
+      const chartColors = {
+        light: {
+          prepared: "rgba(40, 167, 69, 0.7)",
+          consumed: "rgba(23, 162, 184, 0.7)",
+          wasted: "rgba(220, 53, 69, 0.7)"
+        },
+        dark: {
+          prepared: "rgba(168, 255, 203, 0.8)",
+          consumed: "rgba(100, 181, 246, 0.8)",
+          wasted: "rgba(255, 138, 128, 0.8)"
+        }
+      };
+
+      // 🟩 Bar Chart
+      new Chart(ctxBar, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [
+            { label: "Prepared (kg)", data: preparedData, backgroundColor: chartColors[mode].prepared },
+            { label: "Consumed (kg)", data: consumedData, backgroundColor: chartColors[mode].consumed },
+            { label: "Wasted (kg)", data: wastedData, backgroundColor: chartColors[mode].wasted }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: mode === "dark" ? "#fff" : "#333" } },
+            title: { display: true, text: "Daily Food Waste Overview", color: mode === "dark" ? "#a8ffcb" : "#28a745" }
+          },
+          scales: {
+            y: { beginAtZero: true, ticks: { color: mode === "dark" ? "#fff" : "#333" } },
+            x: { ticks: { color: mode === "dark" ? "#fff" : "#333" } }
+          }
+        }
+      });
+
+      // 🥧 Pie Chart
+      new Chart(ctxPie, {
+        type: "pie",
+        data: {
+          labels: ["Consumed Food", "Wasted Food"],
+          datasets: [{
+            data: [totalConsumed, totalWasted],
+            backgroundColor: [chartColors[mode].consumed, chartColors[mode].wasted]
+          }]
+        },
+        options: {
+          plugins: {
+            legend: { labels: { color: mode === "dark" ? "#fff" : "#333" } },
+            title: { display: true, text: "Overall Food Utilization", color: mode === "dark" ? "#a8ffcb" : "#28a745" }
+          }
+        }
+      });
+    }
+
+    // 🌙 Theme Toggle
+    const body = document.body;
+    const themeToggle = document.getElementById('themeToggle');
+    if (localStorage.getItem("theme") === "dark") {
+      body.classList.add("dark");
+      themeToggle.classList.replace("ri-moon-clear-line", "ri-sun-line");
+    }
+
+    themeToggle.addEventListener("click", () => {
+      body.classList.toggle("dark");
+      if (body.classList.contains("dark")) {
+        themeToggle.classList.replace("ri-moon-clear-line", "ri-sun-line");
+        localStorage.setItem("theme", "dark");
+      } else {
+        themeToggle.classList.replace("ri-sun-line", "ri-moon-clear-line");
+        localStorage.setItem("theme", "light");
+      }
+      location.reload(); // reload chart colors
+    });
+  </script>
+</body>
+</html>
